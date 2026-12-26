@@ -1,3 +1,5 @@
+[English](README.en.md) · **Español**
+
 <p align="center"><img src="assets/cabecera.svg" alt="Rejilla de bits donde cambia el último de cada byte" width="100%"></p>
 
 # Esteganografía LSB

@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LSB steganography: hide a message in an image</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{--papel:#f1f0ec;--tinta:#14131a;--rojo:#ff4a2b;--linea:#14131a}
+*{box-sizing:border-box}body{margin:0;background:var(--papel);color:var(--tinta);font:400 17px/1.5 Archivo,Arial,sans-serif}
+header{display:grid;grid-template-columns:1.15fr 1fr;min-height:62vh;border-bottom:2px solid}
+header div{padding:5vw;align-self:end}h1{font-size:clamp(3.2rem,9vw,8.4rem);line-height:.86;font-weight:900;font-stretch:80%;margin:0 0 1.5rem;letter-spacing:-.02em}
+header p{max-width:34rem;margin:0;font-size:1.15rem}#bits{width:100%;height:100%;min-height:300px;display:block;background:var(--tinta)}
+main{padding:5vw;display:grid;gap:3rem;grid-template-columns:minmax(260px,1fr) 2fr}
+h2{font-size:1.7rem;font-weight:800;font-stretch:85%;margin:0 0 1rem;line-height:1.1}
+label{display:block;font-weight:700;margin:1.2rem 0 .4rem}textarea,input[type=file]{width:100%;font:inherit}
+textarea{border:2px solid;background:#fff;padding:.8rem;min-height:7rem;resize:vertical;color:inherit}
+button{font:700 1rem Archivo,Arial,sans-serif;border:2px solid var(--tinta);background:var(--tinta);color:#fff;padding:.8rem 1.2rem;cursor:pointer;margin:.8rem .5rem 0 0}
+button.b{background:none;color:var(--tinta)}button:hover{background:var(--rojo);border-color:var(--rojo);color:var(--tinta)}:focus-visible{outline:3px solid var(--rojo);outline-offset:3px}
+.vistas{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1.2rem}figure{margin:0}canvas.v{width:100%;display:block;border:2px solid;image-rendering:pixelated}figcaption{padding:.5rem 0;font-size:.95rem}
+output{display:block;margin-top:2rem;border-top:2px solid;padding-top:1rem;font-size:1.25rem;font-weight:600;overflow-wrap:anywhere;min-height:3.5rem}
+footer{padding:2rem 5vw;border-top:2px solid}a{color:inherit}
+@media(max-width:760px){header,main{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><h1>The message is in the last bit</h1><p>Each colour in a pixel is a number from 0 to 255. Change only its last bit and the eye will not notice, yet a whole text fits in there.</p></div><canvas id="bits" aria-hidden="true"></canvas></header>
+<main><section><h2>Hide your text</h2>
+<label for="msg">Message</label><textarea id="msg">Hi, I am hidden inside this image.</textarea>
+<label for="file">Your image (optional)</label><input id="file" type="file" accept="image/*">
+<button id="hide">Hide message</button><button id="read" class="b">Read message</button><button id="save" class="b">Download PNG</button>
+<p>Everything happens in your browser. The image is not uploaded anywhere.</p></section>
+<section><div class="vistas"><figure><canvas class="v" id="a"></canvas><figcaption>Original</figcaption></figure><figure><canvas class="v" id="b"></canvas><figcaption>With message</figcaption></figure><figure><canvas class="v" id="c"></canvas><figcaption>Pixels that changed</figcaption></figure></div>
+<output id="out" aria-live="polite">Press “Hide message” and see which pixels change.</output></section></main>
+<footer>Cryptography coursework by Amaia Martín Grande. <a href="index.html" lang="es">Español</a> · <a href="https://github.com/amg00005/lsb-steganography">View the code</a></footer>
+<script>
+const $=i=>document.getElementById(i),FIN="1111111111111110",ctx=k=>$(k).getContext("2d",{willReadFrequently:true});let W=160,H=160;
+function base(img){W=H=160;if(img){const e=Math.min(1,480/Math.max(img.width,img.height));W=Math.max(8,Math.round(img.width*e));H=Math.max(8,Math.round(img.height*e))}
+ for(const k of"abc"){$(k).width=W;$(k).height=H}const x=ctx("a");
+ if(img){x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(img,0,0,W,H)}else{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#243b7a");g.addColorStop(.55,"#f08a5d");g.addColorStop(1,"#f9d38c");x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle="#fff1c9";x.beginPath();x.arc(108,72,17,0,7);x.fill();for(const[c,y,f]of[["#5a3a63",104,.05],["#33264d",124,.08],["#171430",142,.06]]){x.fillStyle=c;x.beginPath();x.moveTo(0,H);for(let i=0;i<=W;i++)x.lineTo(i,y+Math.sin(i*f+y)*9+Math.sin(i*f*2.7)*4);x.lineTo(W,H);x.fill()}}
+ ctx("b").drawImage($("a"),0,0);ctx("c").fillStyle="#14131a";ctx("c").fillRect(0,0,W,H)}
+function esconder(){const t=$("msg").value;if([...t].some(c=>c.charCodeAt(0)>255))return $("out").textContent="Use only plain letters, numbers and symbols: emojis do not fit in 8 bits.";
+ const bits=[...t].map(c=>c.charCodeAt(0).toString(2).padStart(8,"0")).join("")+FIN;if(bits.length>W*H*3)return $("out").textContent=`It does not fit: you need ${bits.length} bits and the image has ${W*H*3}.`;
+ const o=ctx("a").getImageData(0,0,W,H),d=new ImageData(new Uint8ClampedArray(o.data),W,H),r=ctx("c").createImageData(W,H);let n=0;
+ for(let i=0;i<bits.length;i++){const p=(i/3|0)*4+i%3;d.data[p]=d.data[p]&254|+bits[i]}
+ for(let p=0;p<W*H*4;p+=4){const q=[0,1,2].some(k=>o.data[p+k]!==d.data[p+k]);n+=q;r.data.set(q?[255,74,43,255]:[20,19,26,255],p)}
+ ctx("b").putImageData(d,0,0);ctx("c").putImageData(r,0,0);$("out").textContent=`${bits.length} bits hidden. ${n} of ${W*H} pixels changed.`}
+function leer(){const d=ctx("b").getImageData(0,0,W,H).data;let s="",b="";for(let i=0;i<W*H*3;i++){b+=d[(i/3|0)*4+i%3]&1;if(b.length===16&&b===FIN)return $("out").textContent=s?`Message found: “${s}”`:"The message is empty.";if(b.length===16){s+=String.fromCharCode(parseInt(b.slice(0,8),2));b=b.slice(8)}}$("out").textContent="This image carries no message."}
+$("hide").onclick=esconder;$("read").onclick=leer;$("save").onclick=()=>{const a=document.createElement("a");a.download="image_with_message.png";a.href=$("b").toDataURL();a.click()};
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image;i.onload=()=>{base(i);$("out").textContent="Image loaded. If it already carries a message and was not resized, press “Read message”."};i.onerror=()=>$("out").textContent="That image could not be opened.";i.src=URL.createObjectURL(f)};
+base();const q=$("bits"),quieto=matchMedia("(prefers-reduced-motion:reduce)").matches;let ce=[];
+function medir(){const r=q.getBoundingClientRect(),z=devicePixelRatio;q.width=r.width*z;q.height=r.height*z;ce=[];const L=30*z;for(let y=0;y<q.height;y+=L)for(let x=0;x<q.width;x+=L)ce.push([x,y,Math.random()<.5?0:1]);pinta()}
+function pinta(){const x=q.getContext("2d"),z=devicePixelRatio;x.fillStyle="#14131a";x.fillRect(0,0,q.width,q.height);x.font=`800 ${17*z}px Archivo,Arial`;x.textBaseline="top";ce.forEach((c,i)=>{const f=i%8===7;if(f&&c[2]){x.fillStyle="#ff4a2b";x.fillRect(c[0],c[1],28*z,28*z)}x.fillStyle=f?(c[2]?"#14131a":"#ff4a2b"):"#6d6a7c";x.fillText(c[2],c[0]+9*z,c[1]+6*z)})}
+medir();addEventListener("resize",medir);document.fonts.ready.then(pinta);if(!quieto)setInterval(()=>{for(let k=0;k<10;k++){const i=(Math.random()*ce.length/8|0)*8+7;if(ce[i])ce[i][2]^=1}pinta()},160);
+</script></body></html>
