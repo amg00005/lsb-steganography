@@ -10,7 +10,7 @@ Hides text inside an image by changing only the last bit of each colour, and mea
 
 **[Open the live demo](https://amg00005.github.io/lsb-steganography/en.html)**
 
-[![Demo preview](assets/demo.png)](https://amg00005.github.io/lsb-steganography/en.html)
+[![Demo preview](assets/demo.en.png)](https://amg00005.github.io/lsb-steganography/en.html)
 
 ## How it works
 
